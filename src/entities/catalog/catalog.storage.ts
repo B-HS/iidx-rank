@@ -43,23 +43,23 @@ export const readCatalogState = async () => {
 export const readCatalog = async (): Promise<Catalog> => {
     const db = getDb()
 
-    return await db.transaction(async (transaction) => {
-        const [state] = await transaction.select().from(catalogSource).where(eq(catalogSource.id, CATALOG_SOURCE_ID)).limit(1)
-        const chartRows = await transaction.select().from(catalogCharts).where(eq(catalogCharts.isActive, true))
+    const [[state], chartRows] = await db.batch([
+        db.select().from(catalogSource).where(eq(catalogSource.id, CATALOG_SOURCE_ID)).limit(1),
+        db.select().from(catalogCharts).where(eq(catalogCharts.isActive, true)),
+    ])
 
-        return CatalogSchema.parse({
-            charts: chartRows.map((chart) => ({
-                id: chart.id,
-                title: chart.title,
-                difficulty: chart.difficulty,
-                version: chart.version,
-                normalRank: chart.normalRank,
-                hardRank: chart.hardRank,
-                normalPersonal: chart.normalPersonal,
-                hardPersonal: chart.hardPersonal,
-            })),
-            source: toCatalogSource(state),
-        })
+    return CatalogSchema.parse({
+        charts: chartRows.map((chart) => ({
+            id: chart.id,
+            title: chart.title,
+            difficulty: chart.difficulty,
+            version: chart.version,
+            normalRank: chart.normalRank,
+            hardRank: chart.hardRank,
+            normalPersonal: chart.normalPersonal,
+            hardPersonal: chart.hardPersonal,
+        })),
+        source: toCatalogSource(state),
     })
 }
 
